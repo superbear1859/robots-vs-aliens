@@ -474,7 +474,7 @@
             <h1 style="font-size: 4vw; margin-bottom: 20px;">Settings</h1>
             <div class="button-group" style="flex-direction: column; gap: 20px; align-items: center;">
                 <button id="speedBtn" class="main-btn" style="width: 100%; max-width: 350px;">▶▶ 1x Speed</button>
-                <button id="toggleGraphicsBtn" class="main-btn" style="background: linear-gradient(45deg, #8b5cf6, #a855f7); width: 100%; max-width: 350px;">Switch to Simple Graphics</button>
+                <button id="toggleGraphicsBtn" class="main-btn" style="background: linear-gradient(45deg, #0284c7, #38bdf8); width: 100%; max-width: 350px;">Graphics: HD</button>
                 <button id="addScoreBtn" class="main-btn" style="background: linear-gradient(45deg, #22c55e, #10b981); width: 100%; max-width: 350px;">Earn 2000 Pts</button>
                 <button id="skipBtn" class="main-btn" style="background: linear-gradient(45deg, #f43f5e, #ef4444); width: 100%; max-width: 350px;">Skip Level</button>
                 <button id="cheatBtn" class="main-btn" style="background: linear-gradient(45deg, #fbbf24, #f59e0b); width: 100%; max-width: 350px;">Enter Global Passcode</button>
@@ -516,6 +516,9 @@
         </div>
     </div>
 
+    <script src="js/hd-robots.js"></script>
+    <script src="js/hd-aliens.js"></script>
+    <script src="js/hd-renderer.js"></script>
     <script>
         // --- Mobile Safari Viewport Height Fix ---
         // Dynamically calculates the true innerHeight minus UI bars
@@ -728,7 +731,16 @@
         let gameRunning = false;
         let animationId;
         let nextAlienSpawnTime = 0;
-        let useEmojiGraphics = false;
+        const GRAPHICS_STYLES = ['hd', 'classic', 'simple'];
+        let graphicsStyle = 'hd';
+        try {
+            const savedStyle = localStorage.getItem('rva_graphics_style');
+            if (GRAPHICS_STYLES.includes(savedStyle)) graphicsStyle = savedStyle;
+        } catch (e) {}
+        let useEmojiGraphics = graphicsStyle === 'simple';
+        function isHDGraphics() {
+            return graphicsStyle === 'hd' && !!(window.HDRenderer && window.HDRobots && window.HDAliens);
+        }
 
         let maxSlots = 6;
         let extraSlotPurchased = false;
@@ -1813,14 +1825,43 @@
             }
         });
 
+        function updateGraphicsBtnUI() {
+            if (!toggleGraphicsBtn) return;
+            if (graphicsStyle === 'hd') {
+                toggleGraphicsBtn.innerText = "Graphics: HD";
+                toggleGraphicsBtn.style.background = "linear-gradient(45deg, #0284c7, #38bdf8)";
+                toggleGraphicsBtn.style.boxShadow = "0 0 20px rgba(56, 189, 248, 0.5)";
+            } else if (graphicsStyle === 'classic') {
+                toggleGraphicsBtn.innerText = "Graphics: Classic";
+                toggleGraphicsBtn.style.background = "linear-gradient(45deg, #8b5cf6, #a855f7)";
+                toggleGraphicsBtn.style.boxShadow = "0 0 20px rgba(168, 85, 247, 0.5)";
+            } else {
+                toggleGraphicsBtn.innerText = "Graphics: Simple";
+                toggleGraphicsBtn.style.background = "linear-gradient(45deg, #475569, #64748b)";
+                toggleGraphicsBtn.style.boxShadow = "0 0 15px rgba(100, 116, 139, 0.5)";
+            }
+        }
+        updateGraphicsBtnUI();
+
         toggleGraphicsBtn.addEventListener('click', () => {
-            useEmojiGraphics = !useEmojiGraphics;
-            toggleGraphicsBtn.innerText = useEmojiGraphics ? "Switch to Advanced Graphics" : "Switch to Simple Graphics";
+            const idx = GRAPHICS_STYLES.indexOf(graphicsStyle);
+            graphicsStyle = GRAPHICS_STYLES[(idx + 1) % GRAPHICS_STYLES.length];
+            useEmojiGraphics = graphicsStyle === 'simple';
+            try { localStorage.setItem('rva_graphics_style', graphicsStyle); } catch (e) {}
+            updateGraphicsBtnUI();
             if (typeof renderLoadout === 'function' && !document.getElementById('loadoutScreen').classList.contains('hidden')) {
                 renderLoadout();
             }
             if (typeof populateManual === 'function' && !document.getElementById('manualScreen').classList.contains('hidden')) {
                 populateManual();
+            }
+            if (!gameRunning && typeof drawGrid === 'function' && typeof drawTopBar === 'function') {
+                ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+                drawGrid();
+                for (let i = 0; i < guardBots.length; i++) guardBots[i].draw();
+                for (let i = 0; i < defenders.length; i++) defenders[i].draw();
+                for (let i = 0; i < attackers.length; i++) attackers[i].draw();
+                drawTopBar();
             }
         });
 
@@ -1904,6 +1945,10 @@
 
             draw() {
                 if (!this.active && !this.triggered) return;
+                if (isHDGraphics()) {
+                    HDRenderer.drawGuardBot(ctx, this, frame);
+                    return;
+                }
                 const drawX = this.x + this.offsetX;
                 const drawY = this.y + this.offsetY;
                 const cx = drawX + this.width / 2;
@@ -1965,6 +2010,12 @@
                 this.height = CELL_SIZE;
             }
             draw() {
+                if (isHDGraphics()) {
+                    if (mouse.x && mouse.y && collision(this, mouse)) {
+                        HDRenderer.drawCellHover(ctx, this);
+                    }
+                    return;
+                }
                 if (mouse.x && mouse.y && collision(this, mouse)) {
                     ctx.strokeStyle = "rgba(56, 189, 248, 0.8)";
                     ctx.fillStyle = "rgba(56, 189, 248, 0.1)";
@@ -2033,6 +2084,7 @@
                 this.isMechBomb = card.id === 29;
 
                 this.armed = false; 
+                this.recoil = 0;
 
                 if (this.card.isImitater) {
                     this.isImitater = true;
@@ -2111,6 +2163,97 @@
                 ctx.save();
 
                 let isBigDouble = (this.card.id === 9 || this.card.id === 13) && this.overdrive && this.overdriveTimer <= 61;
+                if (isHDGraphics()) {
+                    if (this.isUltraGrenade && this.currentManualCooldown > 0) {
+                        this.currentManualCooldown--;
+                    }
+                    ctx.save();
+                    ctx.translate(cx, cy);
+                    if (isBigDouble) {
+                        ctx.scale(1.35, 1.35);
+                    } else if (this.isSquash && this.squashState === 'jumping') {
+                        ctx.scale(jumpScale, jumpScale);
+                    }
+
+                    // Spike extension calculation for Spike / Mega Spike
+                    let spikeExt = 0;
+                    if (this.isSpike) {
+                        if (this.overdrive) {
+                            spikeExt = 1;
+                        } else {
+                            let cycle = this.timer % 180;
+                            if (cycle < 10) spikeExt = cycle / 10;
+                            else if (cycle < 50) spikeExt = 1;
+                            else if (cycle < 60) spikeExt = 1 - ((cycle - 50) / 10);
+                        }
+                    }
+
+                    // Overdrive pulsing violet plasma ring beneath robot
+                    if (this.overdrive) {
+                        let odAlpha = this.overdriveTimer < 180 ? (0.35 + Math.abs(Math.sin(frame * 0.2)) * 0.65) : 0.9;
+                        ctx.save();
+                        ctx.strokeStyle = `rgba(168, 85, 247, ${odAlpha})`;
+                        ctx.fillStyle = `rgba(168, 85, 247, ${odAlpha * 0.16})`;
+                        ctx.lineWidth = 3;
+                        ctx.beginPath();
+                        ctx.ellipse(0, this.isUltraPuncher ? 80 : 30, this.isUltraGrenade ? 76 : 36, 12, 0, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.stroke();
+                        ctx.restore();
+                    }
+
+                    const renderId = this.isImitater && this.targetId != null ? this.targetId : this.card.id;
+                    HDRobots.draw(ctx, renderId, 1, {
+                        frame: frame,
+                        timer: this.timer,
+                        hpRatio: this.maxHealth > 0 ? this.health / this.maxHealth : 1,
+                        recoil: this.recoil || 0,
+                        armed: this.armed,
+                        spikeExt: spikeExt,
+                        multiCount: this.multiCount,
+                        chompState: this.chompState,
+                        digestTimer: this.digestTimer,
+                        punchPhase: this.punchPhase,
+                        punchTimer: this.punchTimer,
+                        punching: this.punchingFrames > 0 || this.overdrive,
+                        overdrive: this.overdrive,
+                        squashState: this.squashState,
+                        manualCooldown: this.currentManualCooldown || 0,
+                        isBigDouble: isBigDouble,
+                        isImitater: !!this.isImitater
+                    });
+
+                    // Extra reinforced overdrive plates for Shield Bots
+                    if (this.overdrive && this.isShield) {
+                        ctx.save();
+                        ctx.strokeStyle = "#cbd5e1";
+                        ctx.lineWidth = 2.5;
+                        ctx.fillStyle = "#475569";
+                        ctx.beginPath();
+                        ctx.roundRect(-24, -40, 48, 7, 3);
+                        ctx.roundRect(-24, 34, 48, 7, 3);
+                        ctx.fill();
+                        ctx.stroke();
+                        ctx.restore();
+                    }
+
+                    // Manual targeting selection highlight
+                    if (manualTargetUnit === this) {
+                        ctx.strokeStyle = "#fbbf24";
+                        ctx.lineWidth = 3;
+                        ctx.setLineDash([6, 4]);
+                        ctx.beginPath();
+                        ctx.roundRect(-this.width / 2 - 5, -this.height / 2 - 5, this.width + 10, this.height + 10, 12);
+                        ctx.stroke();
+                        ctx.setLineDash([]);
+                    }
+                    ctx.restore();
+
+                    HDRenderer.drawHealthBar(ctx, drawX + 6, drawY - 8, this.width - 12, this.health / this.maxHealth, false);
+                    ctx.restore();
+                    return;
+                }
+
                 if (isBigDouble) {
                     ctx.translate(cx, cy);
                     ctx.scale(1.5, 1.5);
@@ -2433,6 +2576,7 @@
             update() {
                 let prevT = this.timer;
                 this.timer += this.overdrive ? 2 : 1;
+                if (this.recoil > 0) this.recoil = Math.max(0, this.recoil - 0.12);
                 
                 if (this.overdrive) {
                     this.overdriveTimer--;
@@ -2817,6 +2961,7 @@
 
                     if (shotFired) {
                         SoundEngine.shoot(isPlasma, isFreeze); 
+                        this.recoil = 1;
                         this.offsetX = 5; 
                         setTimeout(() => this.offsetX = 10, 100);
                     }
@@ -2829,6 +2974,7 @@
                         bigProj.isMassive = true;
                         projectiles.push(bigProj);
                         SoundEngine.missile();
+                        this.recoil = 1;
                         this.offsetX = 5;
                         setTimeout(() => this.offsetX = 10, 100);
                     } else if (!this.overdrive) {
@@ -2841,6 +2987,7 @@
                         if (shouldHomingFire) {
                             projectiles.push(new Projectile(this.x + CELL_SIZE, this.y + CELL_SIZE / 2, 6, 12, "#f43f5e", 0, false, false, false, true, false));
                             SoundEngine.missile();
+                            this.recoil = 1;
                             this.offsetX = 5;
                             setTimeout(() => this.offsetX = 10, 100);
                         }
@@ -2856,8 +3003,15 @@
                 this.radius = 10;
                 this.maxRadius = maxRadius;
                 this.opacity = 1;
+                if (isHDGraphics()) {
+                    HDRenderer.spawnBoomParticles(x, y, maxRadius);
+                }
             }
             draw() {
+                if (isHDGraphics()) {
+                    HDRenderer.drawExplosion(ctx, this);
+                    return;
+                }
                 ctx.save();
                 ctx.globalAlpha = Math.max(0, this.opacity);
                 ctx.beginPath();
@@ -2886,6 +3040,7 @@
                 const speedMultiplier = 1 + ((level - 1) * 0.01) + ((wave - 1) * 0.01);
                 
                 this.isBoss = isBoss;
+                this.hitFlash = 0;
                 
                 if (isBoss) {
                     this.type = 'boss';
@@ -3004,6 +3159,41 @@
             }
 
             draw() {
+                if (isHDGraphics()) {
+                    const cx = this.x + CELL_SIZE / 2;
+                    const cy = this.y + (this.type === 'boss' ? this.height / 2 : CELL_SIZE / 2) + this.vaultY;
+                    const isEnraged = this.type === 'reader' && this.health <= this.maxHealth * 0.8;
+
+                    ctx.save();
+                    ctx.translate(cx, cy);
+                    HDAliens.draw(ctx, this.type, 1, {
+                        frame: frame,
+                        frameX: this.frameX,
+                        enraged: isEnraged,
+                        hasBalloon: this.hasBalloon,
+                        hasPole: this.hasPole,
+                        isVaulting: this.isVaulting,
+                        dropsUltra: this.dropsUltra,
+                        freezeTimer: this.freezeTimer,
+                        burnTimer: this.burnTimer,
+                        hitFlash: this.hitFlash || 0,
+                        shootTimer: this.shootTimer || 0,
+                        bossJumpTimer: this.bossJumpTimer || 0
+                    });
+                    ctx.restore();
+
+                    const barY = this.type === 'boss' ? (this.y + 8 + this.vaultY) : (this.y + 8 + this.vaultY);
+                    HDRenderer.drawHealthBar(ctx, this.x + 12, barY, this.width - 4, this.health / this.maxHealth, this.type === 'boss');
+                    if (this.type === 'boss') {
+                        ctx.fillStyle = "#fca5a5";
+                        ctx.font = "bold 11px Orbitron";
+                        ctx.textAlign = "center";
+                        ctx.textBaseline = "bottom";
+                        ctx.fillText("DREADNOUGHT BOSS", cx, barY - 2);
+                    }
+                    return;
+                }
+
                 const wiggle = Math.sin(this.frameX * 0.2) * 3;
                 const cx = this.x + CELL_SIZE / 2;
                 const cy = this.y + (this.type === 'boss' ? this.height / 2 : CELL_SIZE / 2) + wiggle + this.vaultY;
@@ -3616,6 +3806,7 @@
             }
 
             update() {
+                if (this.hitFlash > 0) this.hitFlash = Math.max(0, this.hitFlash - 0.14);
                 if (this.isVaulting) {
                     this.vaultTimer++;
                     let jumpDuration = 45;
@@ -3781,6 +3972,10 @@
             }
 
             draw() {
+                if (isHDGraphics()) {
+                    HDRenderer.drawProjectile(ctx, this);
+                    return;
+                }
                 ctx.save();
                 ctx.shadowColor = this.color;
                 ctx.shadowBlur = 10;
@@ -3936,6 +4131,10 @@
             }
 
             draw() {
+                if (isHDGraphics()) {
+                    HDRenderer.drawAlienProjectile(ctx, this);
+                    return;
+                }
                 ctx.save();
                 ctx.shadowColor = this.color;
                 ctx.shadowBlur = 10;
@@ -3970,6 +4169,10 @@
             }
 
             draw() {
+                if (isHDGraphics()) {
+                    HDRenderer.drawEnergy(ctx, this, frame);
+                    return;
+                }
                 let color = this.type === 'ultra' ? "#a855f7" : "#facc15";
                 ctx.shadowColor = color;
                 ctx.shadowBlur = 15;
@@ -4040,6 +4243,19 @@
         }
 
         function drawGrid() {
+            if (isHDGraphics()) {
+                HDRenderer.drawBattlefield(ctx, {
+                    width: CANVAS_WIDTH,
+                    height: CANVAS_HEIGHT,
+                    topBarHeight: TOP_BAR_HEIGHT,
+                    gridStartX: GRID_START_X,
+                    gridStartY: getGridStartY(),
+                    cols: COLS,
+                    activeRows: activeRows,
+                    cellSize: CELL_SIZE,
+                    frame: frame
+                });
+            }
             for (let i = 0; i < grid.length; i++) {
                 grid[i].draw();
             }
@@ -4048,6 +4264,9 @@
         // Helper function to build HTML icons for the menus
         function getBotSymbolHTML(bot, isManual = false) {
             if (!bot) return '';
+            if (isHDGraphics()) {
+                return HDRenderer.getRobotIconHTML(bot, isManual);
+            }
             if (useEmojiGraphics) {
                 let flipStyle = bot.symbol === '🔫' ? 'transform: scaleX(-1);' : '';
                 return `<span style="font-size: ${isManual ? '24px' : '20px'}; display: inline-block; text-align: center; line-height: 1; ${flipStyle}">${bot.symbol}</span>`;
@@ -4275,14 +4494,18 @@
         }
 
         function drawTopBar() {
-            ctx.fillStyle = "#0f172a";
-            ctx.fillRect(0, 0, CANVAS_WIDTH, TOP_BAR_HEIGHT);
-            ctx.strokeStyle = "#38bdf8";
-            ctx.lineWidth = 2;
-            ctx.beginPath();
-            ctx.moveTo(0, TOP_BAR_HEIGHT);
-            ctx.lineTo(CANVAS_WIDTH, TOP_BAR_HEIGHT);
-            ctx.stroke();
+            if (isHDGraphics()) {
+                HDRenderer.drawTopBarBackdrop(ctx, CANVAS_WIDTH, TOP_BAR_HEIGHT);
+            } else {
+                ctx.fillStyle = "#0f172a";
+                ctx.fillRect(0, 0, CANVAS_WIDTH, TOP_BAR_HEIGHT);
+                ctx.strokeStyle = "#38bdf8";
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(0, TOP_BAR_HEIGHT);
+                ctx.lineTo(CANVAS_WIDTH, TOP_BAR_HEIGHT);
+                ctx.stroke();
+            }
 
             ctx.fillStyle = "#facc15";
             ctx.font = "bold 24px Orbitron";
@@ -4437,7 +4660,17 @@
                 ctx.save();
                 ctx.translate(x + cardWidth/2, y + 45);
                 
-                if (useEmojiGraphics) {
+                if (isHDGraphics()) {
+                    const renderId = card.isImitater ? card.targetId : card.id;
+                    HDRobots.draw(ctx, renderId, 0.56, {
+                        frame: frame,
+                        isCard: true,
+                        armed: true,
+                        multiCount: renderId === 13 ? 5 : 1,
+                        hpRatio: 1,
+                        isImitater: !!card.isImitater
+                    });
+                } else if (useEmojiGraphics) {
                     ctx.fillStyle = "white";
                     ctx.font = "30px Arial";
                     ctx.textAlign = "center";
@@ -4455,7 +4688,7 @@
                 }
                 
                 // If Imitater, overlay a purple tint to the graphic
-                if (card.isImitater) {
+                if (card.isImitater && !isHDGraphics()) {
                     ctx.fillStyle = "rgba(99, 102, 241, 0.3)";
                     ctx.beginPath();
                     ctx.arc(0, 0, 22, 0, Math.PI * 2);
@@ -4942,8 +5175,12 @@
                     let ax = attackers[i].x;
                     let ay = attackers[i].y;
                     let dropsUltra = attackers[i].dropsUltra;
+                    let alienColor = attackers[i].color;
                     score += attackers[i].scoreValue;
                     floatingTexts.push(new FloatingText(ax, ay, `+${attackers[i].scoreValue}`, "255, 255, 255"));
+                    if (isHDGraphics()) {
+                        HDRenderer.spawnDeathBurst(ax + CELL_SIZE / 2, ay + CELL_SIZE / 2, alienColor);
+                    }
                     attackers.splice(i, 1);
                     SoundEngine.death();
                     if (dropsUltra) {
@@ -5062,6 +5299,7 @@
                         }
 
                         attackers[j].health -= projectiles[i].damage;
+                        attackers[j].hitFlash = 1;
                         
                         if (projectiles[i].isFreeze) {
                             attackers[j].freezeTimer = 180; // Apply 3 seconds of freeze effect
@@ -5120,10 +5358,15 @@
                         }
                         SoundEngine.alienHit(); 
 
-                        ctx.fillStyle = "white";
-                        ctx.beginPath();
-                        ctx.arc(projectiles[i].x, projectiles[i].y, 15, 0, Math.PI*2);
-                        ctx.fill();
+                        if (isHDGraphics()) {
+                            let sparkCol = projectiles[i].isFreeze ? "#e0f2fe" : (projectiles[i].isFire ? "#fb923c" : (projectiles[i].isPlasma ? "#e879f9" : "#7dd3fc"));
+                            HDRenderer.spawnHitSparks(projectiles[i].x, projectiles[i].y, sparkCol);
+                        } else {
+                            ctx.fillStyle = "white";
+                            ctx.beginPath();
+                            ctx.arc(projectiles[i].x, projectiles[i].y, 15, 0, Math.PI*2);
+                            ctx.fill();
+                        }
                         
                         if (projHit) break; 
                     }
@@ -5485,6 +5728,10 @@
                     svgIcon = `<svg viewBox="0 0 60 60" style="filter: drop-shadow(0 0 8px ${alien.color});"><polygon points="10,30 45,15 45,45" fill="#020617" stroke="${alien.color}" stroke-width="4" stroke-linejoin="round"/><rect x="45" y="24" width="6" height="12" fill="#ea580c" stroke="${alien.color}" stroke-width="1.5"/>${faceSVG}</svg>`;
                 }
                 
+                if (isHDGraphics()) {
+                    svgIcon = HDRenderer.getAlienIconHTML(alien);
+                }
+                
                 html += `
                     <div class="manual-card" style="border-color: ${alien.color}">
                         <h3>${svgIcon} ${displayType}</h3>
@@ -5510,7 +5757,17 @@
                 ctx.textBaseline = "middle";
                 ctx.translate(mouse.x, mouse.y);
                 
-                if (useEmojiGraphics) {
+                if (isHDGraphics()) {
+                    const renderId = card.isImitater ? card.targetId : card.id;
+                    HDRobots.draw(ctx, renderId, 1.0, {
+                        frame: frame,
+                        isCard: false,
+                        armed: true,
+                        multiCount: renderId === 13 ? 5 : 1,
+                        hpRatio: 1,
+                        isImitater: !!card.isImitater
+                    });
+                } else if (useEmojiGraphics) {
                     ctx.fillStyle = "white";
                     ctx.font = "40px Arial";
                     ctx.scale(1.2, 1.2);
@@ -5587,6 +5844,11 @@
                     
                     ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
                     
+                    const hdActive = isHDGraphics();
+                    const shake = hdActive ? HDRenderer.getShakeOffset() : { x: 0, y: 0 };
+                    ctx.save();
+                    if (shake.x || shake.y) ctx.translate(shake.x, shake.y);
+
                     drawGrid();
                     manageGuardBots();
                     manageDefenders();
@@ -5594,8 +5856,11 @@
                     manageProjectiles();
                     manageAlienProjectiles();
                     manageCombat();
-                    manageExplosions(); 
+                    manageExplosions();
+                    if (hdActive) HDRenderer.updateAndDrawParticles(ctx);
                     manageEnergyDrops();
+                    ctx.restore();
+
                     manageConveyor();
                     drawTopBar();
                     manageFloatingTexts();
@@ -5661,6 +5926,7 @@
             floatingTexts = [];
             guardBots = [];
             explosions = [];
+            if (window.HDRenderer) HDRenderer.resetVFX();
 
             let startY = getGridStartY();
             for (let i = 0; i < activeRows; i++) {
