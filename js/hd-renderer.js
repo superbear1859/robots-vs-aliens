@@ -188,33 +188,46 @@
             ctx.stroke();
         }
 
-        // Right Obsidian Alien Warp-Breach Zone
+        // Right Alien Approach Apron (aliens advance onto the deck from off-screen)
         const rightX = gx + gridW;
-        const riftGrad = ctx.createLinearGradient(rightX, topH, W, H);
-        riftGrad.addColorStop(0, '#1e1b30');
-        riftGrad.addColorStop(1, '#2e1042');
+        const approachW = W - rightX;
+        const riftGrad = ctx.createLinearGradient(rightX, topH, W, topH);
+        riftGrad.addColorStop(0, '#243247');
+        riftGrad.addColorStop(0.55, '#191d30');
+        riftGrad.addColorStop(1, '#151024');
         ctx.fillStyle = riftGrad;
-        ctx.fillRect(rightX, topH, W - rightX, H - topH);
+        ctx.fillRect(rightX, topH, approachW, H - topH);
 
-        // Animated Violet Warp Portals on right edge aligned to active lanes
-        const portalStep = rows <= 2 ? 1 : 2;
-        for (let r = 0; r < rows; r += portalStep) {
-            const py = gy + r * cell + cell * 0.5;
-            const px = rightX + (W - rightX) * 0.55;
-            const pPulse = 0.85 + Math.sin(t * 0.08 + r * 1.7) * 0.15;
-            ctx.save();
-            const pg = ctx.createRadialGradient(px, py, 6, px, py, 40 * pPulse);
-            pg.addColorStop(0, 'rgba(240, 171, 252, 0.9)');
-            pg.addColorStop(0.45, 'rgba(168, 85, 247, 0.5)');
-            pg.addColorStop(1, 'rgba(168, 85, 247, 0)');
-            ctx.fillStyle = pg;
-            ctx.beginPath(); ctx.ellipse(px, py, 28, 42, 0, 0, Math.PI * 2); ctx.fill();
+        // Subtle atmospheric threat glow along the far-right off-screen edge
+        const edgeGlow = ctx.createLinearGradient(W - 36, 0, W, 0);
+        edgeGlow.addColorStop(0, 'rgba(168, 85, 247, 0)');
+        edgeGlow.addColorStop(1, 'rgba(168, 85, 247, 0.22)');
+        ctx.fillStyle = edgeGlow;
+        ctx.fillRect(W - 36, gy, 36, gridH);
 
-            ctx.strokeStyle = '#e879f9'; ctx.lineWidth = 2.6;
-            ctx.fillStyle = '#120721';
-            ctx.beginPath(); ctx.ellipse(px, py, 14 * pPulse, 26 * pPulse, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-            ctx.restore();
+        // Subtle lane continuation seams & directional approach chevrons per active row
+        ctx.save();
+        for (let r = 0; r < rows; r++) {
+            const ry = gy + r * cell;
+            if (r > 0) {
+                ctx.fillStyle = 'rgba(148, 163, 184, 0.16)';
+                ctx.fillRect(rightX, ry - 1, approachW, 2);
+            }
+            const cy = ry + cell * 0.5;
+            ctx.strokeStyle = 'rgba(244, 63, 94, 0.28)';
+            ctx.lineWidth = 2;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            for (let k = 0; k < 2; k++) {
+                const cx = rightX + 34 + k * 24;
+                ctx.beginPath();
+                ctx.moveTo(cx + 8, cy - 11);
+                ctx.lineTo(cx, cy);
+                ctx.lineTo(cx + 8, cy + 11);
+                ctx.stroke();
+            }
         }
+        ctx.restore();
 
         // Checkered Machined Steel-Blue Orbital Deck Tiles
         for (let r = 0; r < rows; r++) {
