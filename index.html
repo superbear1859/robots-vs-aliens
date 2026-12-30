@@ -32,6 +32,7 @@
             justify-content: center;
             align-items: center;
             height: 100vh; /* Fallback for older browsers */
+            height: 100dvh;
             height: calc(var(--vh, 1vh) * 100); /* Safari exact visible height fix */
             background-image: 
                 radial-gradient(circle at 15% 50%, rgba(20, 10, 40, 0.4), transparent 25%),
@@ -44,6 +45,7 @@
             /* Uses CSS variable updated by JS for exact Safari height mapping */
             max-width: min(1100px, calc(95 * var(--vh, 1vh) * 11 / 6));
             aspect-ratio: 11 / 6;
+            container-type: inline-size;
             box-shadow: 0 0 30px rgba(0, 255, 255, 0.1);
             border: 2px solid #1a2f4c;
             border-radius: 10px;
@@ -69,12 +71,17 @@
             background: rgba(0, 0, 0, 0.8);
             display: flex;
             flex-direction: column;
-            justify-content: center;
+            justify-content: flex-start;
+            justify-content: safe center;
             align-items: center;
             z-index: 10;
             text-align: center;
             backdrop-filter: blur(5px);
             transition: opacity 0.3s ease;
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            touch-action: pan-y;
+            padding: 16px;
         }
 
         #orientationWarning {
@@ -173,7 +180,7 @@
             border-radius: 5px;
             cursor: pointer;
             z-index: 5;
-            transition: all 0.2s;
+            transition: background-color 0.2s, box-shadow 0.2s, border-color 0.2s;
             text-transform: uppercase;
             width: 180px;
         }
@@ -181,6 +188,50 @@
         .in-game-btn:hover {
             background: rgba(56, 189, 248, 0.2);
             box-shadow: 0 0 15px rgba(56, 189, 248, 0.5);
+        }
+
+        /* Proportionally locked top-left HUD buttons (stay inside canvas x=0..152, y=0..50 at every viewport size) */
+        .hud-top-btn {
+            top: 1.2%;
+            bottom: auto;
+            right: auto;
+            height: 7.4%;
+            min-width: 0;
+            padding: 0;
+            line-height: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 6px;
+        }
+
+        #adminMenuBtn {
+            left: 0.6%;
+            width: 3.9%;
+            font-size: clamp(12px, 1.8cqi, 22px);
+            z-index: 15; /* Accessible from Start/Loadout/Gameplay; hidden behind Splash, Manual, Settings & Modals */
+        }
+
+        #fullscreenBtn {
+            left: 4.8%;
+            width: 3.9%;
+            z-index: 15;
+        }
+
+        #fullscreenBtn svg {
+            width: 58%;
+            height: 58%;
+            display: block;
+        }
+
+        #ultraCounter {
+            left: 9.0%;
+            width: 4.9%;
+            font-size: clamp(10px, 1.45cqi, 17px);
+            z-index: 5; /* Strictly gameplay-only: sits cleanly behind every overlay/modal */
+            background: rgba(168, 85, 247, 0.4);
+            border: 2px solid #a855f7;
+            white-space: nowrap;
         }
 
         .hidden-btn {
@@ -204,35 +255,47 @@
         }
 
         /* Manual UI Styles */
+        #manualScreen {
+            justify-content: flex-start;
+            overflow: hidden;
+            padding: 14px 20px;
+        }
+
         #manualTitle {
             color: #facc15; 
             text-shadow: 0 0 20px #eab308; 
-            margin-bottom: 15px; 
-            font-size: 3vw;
+            margin-bottom: 10px; 
+            font-size: clamp(1.2rem, 2.8cqi, 2.2rem);
+            flex-shrink: 0;
         }
         
         #closeManualBtn {
-            margin-top: 15px;
+            margin-top: 12px;
+            flex-shrink: 0;
         }
 
         #manualContent {
-            max-height: 75vh;
+            flex: 1 1 auto;
+            min-height: 0;
             overflow-y: auto;
-            width: 90%;
-            padding-right: 15px;
-            margin-bottom: 10px;
+            width: 94%;
+            padding-right: 12px;
+            scrollbar-gutter: stable;
             overscroll-behavior: contain; /* Prevents manual scrolling from bleeding into the background */
             -webkit-overflow-scrolling: touch; /* Ensures smooth touch scrolling on iOS */
             touch-action: pan-y; /* Specifically allows vertical scrolling just for the database log */
         }
 
-        #manualContent::-webkit-scrollbar { width: 8px; }
-        #manualContent::-webkit-scrollbar-track { background: rgba(0, 0, 0, 0.3); border-radius: 4px; }
-        #manualContent::-webkit-scrollbar-thumb { background: #38bdf8; border-radius: 4px; }
+        #manualContent::-webkit-scrollbar,
+        .overlay::-webkit-scrollbar { width: 8px; }
+        #manualContent::-webkit-scrollbar-track,
+        .overlay::-webkit-scrollbar-track { background: rgba(0, 0, 0, 0.3); border-radius: 4px; }
+        #manualContent::-webkit-scrollbar-thumb,
+        .overlay::-webkit-scrollbar-thumb { background: #38bdf8; border-radius: 4px; }
 
         .manual-section-title {
-            margin: 10px 0 20px 0;
-            font-size: 1.8rem;
+            margin: 10px 0 16px 0;
+            font-size: clamp(1.1rem, 2.1cqi, 1.7rem);
         }
         .text-blue { color:#38bdf8; text-shadow: 0 0 10px #38bdf8; }
         .text-red { color:#ef4444; text-shadow: 0 0 10px #ef4444; margin-top: 20px; }
@@ -243,7 +306,7 @@
             flex-wrap: wrap;
             justify-content: center;
             width: 100%;
-            margin-bottom: 30px;
+            margin-bottom: 24px;
         }
 
         .manual-card {
@@ -260,7 +323,7 @@
 
         .manual-card h3 {
             margin: 0 0 10px 0;
-            font-size: 1.3rem;
+            font-size: 1.2rem;
             display: flex;
             align-items: center;
             gap: 10px;
@@ -275,32 +338,86 @@
             flex-shrink: 0;
         }
 
+        #loadoutScreen {
+            justify-content: flex-start;
+            padding: 14px 20px 20px;
+            gap: 6px;
+        }
+
+        #loadoutScreen h1 {
+            font-size: clamp(1.15rem, 2.7cqi, 2.1rem);
+            margin-bottom: 2px;
+        }
+
+        #loadoutScreen p {
+            margin-bottom: 4px;
+        }
+
         .loadout-slots {
             display: flex;
-            gap: 10px;
-            margin-bottom: 10px;
+            gap: 8px;
+            margin-bottom: 4px;
             justify-content: center;
             flex-wrap: wrap; /* Ensures the slots fit nicely on small screens */
+            width: 100%;
         }
         
         .loadout-pool {
             display: flex;
-            gap: 10px;
+            gap: 8px;
             flex-wrap: wrap;
             justify-content: center;
-            max-width: 90%;
+            width: 100%;
+            max-width: 96%;
         }
         
         .loadout-card {
-            width: 80px;
-            height: 80px;
+            width: 82px;
+            min-height: 84px;
+            padding: 5px 4px;
             border-radius: 8px;
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
+            gap: 3px;
             cursor: pointer;
-            transition: all 0.1s;
+            transition: transform 0.1s, box-shadow 0.1s;
+            overflow: hidden;
+        }
+
+        .loadout-card-icon {
+            width: 34px;
+            height: 34px;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .loadout-card-icon img,
+        .loadout-card-icon svg {
+            width: 100% !important;
+            height: 100% !important;
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+            display: block;
+        }
+
+        .loadout-card-name {
+            font-size: 9.5px;
+            color: #cbd5e1;
+            text-align: center;
+            line-height: 1.1;
+            word-break: break-word;
+        }
+
+        .loadout-card-cost {
+            font-size: 11px;
+            color: #facc15;
+            font-weight: bold;
+            line-height: 1;
         }
         
         .loadout-card.selected {
@@ -315,6 +432,31 @@
             box-shadow: 0 0 10px rgba(255, 255, 255, 0.2);
         }
 
+        /* Settings Menu Layout (compact & scrollable so Close Menu never clips) */
+        #adminScreen {
+            padding: 16px 20px;
+        }
+
+        #adminScreen h1 {
+            font-size: clamp(1.3rem, 3.2cqi, 2.5rem);
+            margin-bottom: 14px;
+        }
+
+        #adminScreen .settings-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            align-items: center;
+            width: 100%;
+            max-width: 360px;
+        }
+
+        #adminScreen .settings-grid .main-btn {
+            width: 100%;
+            padding: 12px 24px;
+            font-size: clamp(0.8rem, 1.4cqi, 1.05rem);
+        }
+
         .manual-card p {
             font-size: 14px !important;
             margin: 5px 0 !important;
@@ -323,11 +465,11 @@
             line-height: 1.4 !important;
         }
 
-        #passcodeInput, #levelSkipInput {
-            padding: 15px;
-            font-size: 1.5vw;
+        #passcodeInput, #levelSkipInput, #scoreInjectInput {
+            padding: 12px 15px;
+            font-size: clamp(0.9rem, 1.5cqi, 1.2rem);
             font-family: 'Orbitron', sans-serif;
-            margin-bottom: 20px;
+            margin-bottom: 14px;
             border-radius: 5px;
             border: 2px solid #38bdf8;
             background: rgba(15, 23, 42, 0.9);
@@ -339,60 +481,75 @@
         
         #passcodeError {
             color: #ef4444;
-            margin-bottom: 15px;
-            font-size: 1.2vw;
-            height: 1.5vw;
+            margin-bottom: 12px;
+            font-size: clamp(0.75rem, 1.2cqi, 1rem);
+            min-height: 1.2em;
         }
 
-        /* --- MOBILE LANDSCAPE TEXT FIX --- */
+        /* --- MOBILE LANDSCAPE / SHORT VIEWPORT FIX --- */
         /* Triggers when height is constrained (like turning phone sideways) */
-        /* Shrinks paddings/margins and ties text strictly to var(--vh) to guarantee no cut-offs in Safari */
         @media (max-height: 600px) {
-            h1 { font-size: calc(var(--vh, 1vh) * 8); margin-bottom: calc(var(--vh, 1vh) * 2); }
-            p { font-size: calc(var(--vh, 1vh) * 4.5); margin-bottom: calc(var(--vh, 1vh) * 3); line-height: 1.2; }
-            button.main-btn { font-size: calc(var(--vh, 1vh) * 4.5); padding: calc(var(--vh, 1vh) * 2) calc(var(--vh, 1vh) * 4); }
-            .in-game-btn { font-size: calc(var(--vh, 1vh) * 4); padding: calc(var(--vh, 1vh) * 1.5) calc(var(--vh, 1vh) * 3); width: auto; }
-            #stats, #levelStats { font-size: calc(var(--vh, 1vh) * 5); margin-bottom: calc(var(--vh, 1vh) * 2); }
+            h1 { font-size: calc(var(--vh, 1vh) * 7); margin-bottom: calc(var(--vh, 1vh) * 1.8); }
+            p { font-size: calc(var(--vh, 1vh) * 4); margin-bottom: calc(var(--vh, 1vh) * 2.5); line-height: 1.2; }
+            button.main-btn { font-size: calc(var(--vh, 1vh) * 3.8); padding: calc(var(--vh, 1vh) * 1.8) calc(var(--vh, 1vh) * 3.5); }
+            #stats, #levelStats { font-size: calc(var(--vh, 1vh) * 4.5); margin-bottom: calc(var(--vh, 1vh) * 1.5); }
             .button-group { gap: calc(var(--vh, 1vh) * 2); }
 
             /* Manual adjustments */
-            #manualTitle { font-size: calc(var(--vh, 1vh) * 7); margin-bottom: calc(var(--vh, 1vh) * 2); }
-            #manualContent { max-height: calc(var(--vh, 1vh) * 55); margin-bottom: calc(var(--vh, 1vh) * 1); }
-            #closeManualBtn { margin-top: calc(var(--vh, 1vh) * 2); }
-            .manual-section-title { font-size: calc(var(--vh, 1vh) * 5); margin: calc(var(--vh, 1vh) * 1) 0 calc(var(--vh, 1vh) * 2) 0; }
-            .text-red { margin-top: calc(var(--vh, 1vh) * 2); }
-            .manual-grid { gap: calc(var(--vh, 1vh) * 2); margin-bottom: calc(var(--vh, 1vh) * 2); }
-            .manual-card { padding: calc(var(--vh, 1vh) * 2); width: auto; flex: 1 1 200px; }
-            .manual-card h3 { font-size: calc(var(--vh, 1vh) * 4.5); margin-bottom: calc(var(--vh, 1vh) * 1); }
-            .manual-card h3 svg { width: calc(var(--vh, 1vh) * 5); height: calc(var(--vh, 1vh) * 5); }
-            .manual-card p { font-size: calc(var(--vh, 1vh) * 3.5) !important; margin: calc(var(--vh, 1vh) * 0.5) 0 !important; }
-            #fullscreenBtn svg { width: calc(var(--vh, 1vh) * 3.5); height: calc(var(--vh, 1vh) * 3.5); }
+            #manualScreen { padding: 8px 14px; }
+            #manualTitle { font-size: calc(var(--vh, 1vh) * 6); margin-bottom: 6px; }
+            #closeManualBtn { margin-top: 8px; }
+            .manual-section-title { font-size: calc(var(--vh, 1vh) * 4.5); margin: 6px 0 10px 0; }
+            .text-red { margin-top: 12px; }
+            .manual-grid { gap: 8px; margin-bottom: 12px; }
+            .manual-card { padding: 8px 10px; width: auto; flex: 1 1 180px; }
+            .manual-card h3 { font-size: calc(var(--vh, 1vh) * 4); margin-bottom: 4px; }
+            .manual-card h3 svg { width: 28px; height: 28px; }
+            .manual-card p { font-size: 11px !important; margin: 3px 0 !important; }
             
             /* Loadout Screen Mobile Constraints */
-            #loadoutScreen h1 { font-size: calc(var(--vh, 1vh) * 6); margin-bottom: calc(var(--vh, 1vh) * 1); }
-            #loadoutScreen p { font-size: calc(var(--vh, 1vh) * 3); margin-bottom: calc(var(--vh, 1vh) * 1); }
-            #drillNote { font-size: calc(var(--vh, 1vh) * 2.5) !important; margin-bottom: calc(var(--vh, 1vh) * 1) !important; }
-            .loadout-slots { gap: calc(var(--vh, 1vh) * 1); margin-bottom: calc(var(--vh, 1vh) * 1); }
-            .loadout-pool { gap: calc(var(--vh, 1vh) * 1); }
-            .loadout-card { width: calc(var(--vh, 1vh) * 11); height: calc(var(--vh, 1vh) * 11); border-width: 2px !important; border-radius: 4px; }
-            .loadout-card span:nth-child(1) { font-size: calc(var(--vh, 1vh) * 4) !important; }
-            .loadout-card span:nth-child(2) { font-size: calc(var(--vh, 1vh) * 1.8) !important; margin-top: calc(var(--vh, 1vh) * 0.5) !important; }
-            .loadout-card span:nth-child(3) { font-size: calc(var(--vh, 1vh) * 2) !important; margin-top: calc(var(--vh, 1vh) * 0.5) !important; }
-            #confirmLoadoutBtn { margin-top: 0 !important; padding: calc(var(--vh, 1vh) * 1) calc(var(--vh, 1vh) * 2); font-size: calc(var(--vh, 1vh) * 3); }
-            #buySlotBtn { padding: calc(var(--vh, 1vh) * 1) calc(var(--vh, 1vh) * 2); font-size: calc(var(--vh, 1vh) * 2.5) !important; }
+            #loadoutScreen { padding: 8px 12px 14px; gap: 4px; }
+            #loadoutScreen h1 { font-size: clamp(1rem, 5.2vh, 1.4rem); margin-bottom: 0; }
+            #viewManualLoadoutBtn { margin-bottom: 2px !important; padding: 5px 14px !important; font-size: 10px !important; }
+            #loadoutScreen p { font-size: 11px; margin-bottom: 2px; }
+            #drillNote { font-size: 10px !important; margin-bottom: 2px !important; }
+            #balloonWarning { font-size: 10.5px !important; margin-bottom: 2px !important; }
+            .loadout-slots, .loadout-pool { gap: 6px; margin-bottom: 2px; }
+            .loadout-card { width: 66px; min-height: 66px; height: auto; padding: 4px 2px; gap: 2px; border-width: 2px !important; border-radius: 6px; }
+            .loadout-card-icon { width: 24px; height: 24px; }
+            .loadout-card-name { font-size: 8px; line-height: 1.05; }
+            .loadout-card-cost { font-size: 9.5px; }
+            #confirmLoadoutBtn { margin-top: 0 !important; padding: 7px 16px !important; font-size: 11px !important; }
+            #buySlotBtn { padding: 7px 14px !important; font-size: 10px !important; }
+
+            /* Settings 2-column compact grid on short viewports so all 6 buttons fit cleanly */
+            #adminScreen { padding: 10px 16px; }
+            #adminScreen h1 { font-size: clamp(1.1rem, 6vh, 1.6rem); margin-bottom: 10px; }
+            #adminScreen .settings-grid {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 8px;
+                max-width: 88%;
+            }
+            #adminScreen .settings-grid .main-btn {
+                padding: 9px 12px;
+                font-size: clamp(0.7rem, 3.2vh, 0.9rem);
+                margin-top: 0 !important;
+            }
+            #closeAdminBtn {
+                grid-column: 1 / -1;
+            }
             
             #splashText { font-size: calc(var(--vh, 1vh) * 6) !important; }
             
-            #passcodeInput, #levelSkipInput { font-size: calc(var(--vh, 1vh) * 4); padding: calc(var(--vh, 1vh) * 1.5); margin-bottom: calc(var(--vh, 1vh) * 2); }
-            #passcodeError { font-size: calc(var(--vh, 1vh) * 3); height: calc(var(--vh, 1vh) * 3); margin-bottom: calc(var(--vh, 1vh) * 2); }
-            #adminMenuBtn { top: calc(var(--vh, 1vh) * 1.5) !important; left: calc(var(--vh, 1vh) * 2) !important; padding: calc(var(--vh, 1vh) * 1.5) calc(var(--vh, 1vh) * 2) !important; font-size: calc(var(--vh, 1vh) * 3.5) !important; min-width: 0 !important; width: auto !important;}
+            #passcodeInput, #levelSkipInput, #scoreInjectInput { font-size: 13px; padding: 8px 10px; margin-bottom: 8px; }
+            #passcodeError { font-size: 11px; margin-bottom: 6px; }
         }
 
         @media (max-width: 800px) and (min-height: 601px) {
             h1 { font-size: 6vw; }
             p { font-size: 3vw; }
             button.main-btn { font-size: 4vw; padding: 10px 25px;}
-            .in-game-btn { font-size: 3vw; padding: 8px 15px; width: 140px;}
             #stats, #levelStats { font-size: 4vw; }
             #splashText { font-size: 5vw !important; }
         }
@@ -411,12 +568,12 @@
 
     <div id="game-container">
         <canvas id="gameCanvas"></canvas>
-        <button id="fullscreenBtn" class="in-game-btn" style="left: 20px; right: auto; width: auto; padding: 10px 15px; display: flex; align-items: center; justify-content: center; z-index: 100;" title="Toggle Fullscreen">
+        <button id="adminMenuBtn" class="in-game-btn hud-top-btn" title="Settings" aria-label="Settings">⚙</button>
+        <button id="fullscreenBtn" class="in-game-btn hud-top-btn" title="Toggle Fullscreen" aria-label="Toggle Fullscreen">
             <svg id="fsIconEnter" viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path></svg>
             <svg id="fsIconExit" style="display: none;" viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"></path></svg>
         </button>
-        <button id="adminMenuBtn" class="in-game-btn" style="top: 5px; left: 5px; z-index: 100; bottom: auto; right: auto; width: auto; min-width: 0; padding: 10px 15px; font-size: 20px; line-height: 1; display: flex; align-items: center; justify-content: center;">⚙</button>
-        <div id="ultraCounter" class="in-game-btn" style="top: 5px; left: 62px; z-index: 100; bottom: auto; right: auto; width: 60px; min-width: 0; padding: 10px 5px; font-size: 18px; line-height: 1; display: flex; align-items: center; justify-content: center; background: rgba(168, 85, 247, 0.4); cursor: pointer; border: 2px solid #a855f7; transition: all 0.3s ease;">⚡ 0</div>
+        <div id="ultraCounter" class="in-game-btn hud-top-btn" title="Ultra Electricity Overdrive">⚡ 0</div>
         
         <div id="splashScreen" class="overlay" style="z-index: 20; background: #050510; transition: opacity 1.5s ease;">
             <h2 id="splashText" style="font-size: 3vw; text-transform: uppercase; letter-spacing: 8px; color: #fff; text-shadow: 0 0 20px rgba(255,255,255,0.5); opacity: 0; transition: opacity 1.5s ease;">Superbear Presents</h2>
@@ -456,29 +613,29 @@
             <button id="closeManualBtn" class="main-btn">Close Database</button>
         </div>
 
-        <div id="loadoutScreen" class="overlay hidden" style="overflow-y: auto; padding: 20px;">
-            <h1 style="font-size: 3vw; margin-bottom: 5px;">Select Loadout</h1>
-            <button id="viewManualLoadoutBtn" class="main-btn" style="background: linear-gradient(45deg, #475569, #64748b); margin-bottom: 15px; font-size: 1.2vw; padding: 10px 25px;">View Database</button>
-            <p id="loadoutSubtitle" style="margin-bottom: 10px;">Choose up to 6 bots for this sector.</p>
+        <div id="loadoutScreen" class="overlay hidden">
+            <h1>Select Loadout</h1>
+            <button id="viewManualLoadoutBtn" class="main-btn" style="background: linear-gradient(45deg, #475569, #64748b); margin-bottom: 6px; font-size: 1.1vw; padding: 8px 20px;">View Database</button>
+            <p id="loadoutSubtitle">Choose up to 6 bots for this sector.</p>
             <div id="selectedSlots" class="loadout-slots"></div>
-            <p id="drillNote" style="font-size: 1vw; color: #94a3b8; margin-bottom: 15px; display: none;">(The Drill Tool is automatically equipped)</p>
-            <p id="balloonWarning" style="font-size: 1.2vw; color: #ef4444; font-weight: bold; margin-bottom: 15px; display: none;">⚠️ Warning: You have no bots to pop balloons! (Bring Freeze Bot, Frost Gate, or Spike Bots)</p>
+            <p id="drillNote" style="font-size: 1vw; color: #94a3b8; display: none;">(The Drill Tool is automatically equipped)</p>
+            <p id="balloonWarning" style="font-size: 1.1vw; color: #ef4444; font-weight: bold; display: none;">⚠️ Warning: You have no bots to pop balloons! (Bring Freeze Bot, Frost Gate, or Spike Bots)</p>
             <div id="availablePool" class="loadout-pool"></div>
-            <div class="button-group" style="margin-top: 20px; align-items: center;">
+            <div class="button-group" style="margin-top: 10px; align-items: center;">
                 <button id="confirmLoadoutBtn" class="main-btn" style="margin-top: 0;">Initialize Defense</button>
-                <button id="buySlotBtn" class="main-btn" style="background: linear-gradient(45deg, #a855f7, #d946ef); font-size: 1.2vw; padding: 10px 20px; display: none; margin-top: 0;">Unlock 2 Extra Slots (2050 Score)</button>
+                <button id="buySlotBtn" class="main-btn" style="background: linear-gradient(45deg, #a855f7, #d946ef); font-size: 1.1vw; padding: 10px 20px; display: none; margin-top: 0;">Unlock 2 Extra Slots (2050 Score)</button>
             </div>
         </div>
 
         <div id="adminScreen" class="overlay hidden" style="z-index: 45;">
-            <h1 style="font-size: 4vw; margin-bottom: 20px;">Settings</h1>
-            <div class="button-group" style="flex-direction: column; gap: 20px; align-items: center;">
-                <button id="speedBtn" class="main-btn" style="width: 100%; max-width: 350px;">▶▶ 1x Speed</button>
-                <button id="toggleGraphicsBtn" class="main-btn" style="background: linear-gradient(45deg, #0284c7, #38bdf8); width: 100%; max-width: 350px;">Graphics: HD</button>
-                <button id="addScoreBtn" class="main-btn" style="background: linear-gradient(45deg, #22c55e, #10b981); width: 100%; max-width: 350px;">Earn 2000 Pts</button>
-                <button id="skipBtn" class="main-btn" style="background: linear-gradient(45deg, #f43f5e, #ef4444); width: 100%; max-width: 350px;">Skip Level</button>
-                <button id="cheatBtn" class="main-btn" style="background: linear-gradient(45deg, #fbbf24, #f59e0b); width: 100%; max-width: 350px;">Enter Global Passcode</button>
-                <button id="closeAdminBtn" class="main-btn" style="background: linear-gradient(45deg, #475569, #64748b); margin-top: 20px;">Close Menu</button>
+            <h1>Settings</h1>
+            <div class="button-group settings-grid">
+                <button id="speedBtn" class="main-btn">▶▶ 1x Speed</button>
+                <button id="toggleGraphicsBtn" class="main-btn" style="background: linear-gradient(45deg, #0284c7, #38bdf8);">Graphics: HD</button>
+                <button id="addScoreBtn" class="main-btn" style="background: linear-gradient(45deg, #22c55e, #10b981);">Earn 2000 Pts</button>
+                <button id="skipBtn" class="main-btn" style="background: linear-gradient(45deg, #f43f5e, #ef4444);">Skip Level</button>
+                <button id="cheatBtn" class="main-btn" style="background: linear-gradient(45deg, #fbbf24, #f59e0b);">Enter Global Passcode</button>
+                <button id="closeAdminBtn" class="main-btn" style="background: linear-gradient(45deg, #475569, #64748b); margin-top: 6px;">Close Menu</button>
             </div>
         </div>
 
@@ -1736,16 +1893,29 @@
         };
 
         let canvasRect = canvas.getBoundingClientRect();
+        function refreshCanvasRect() {
+            canvasRect = canvas.getBoundingClientRect();
+        }
         
-        // Listeners for resizing and orientation
-        window.addEventListener('resize', () => { canvasRect = canvas.getBoundingClientRect(); });
-        window.addEventListener('scroll', () => { canvasRect = canvas.getBoundingClientRect(); });
+        // Listeners for resizing, layout shifts, and orientation changes
+        window.addEventListener('resize', refreshCanvasRect);
+        window.addEventListener('scroll', refreshCanvasRect);
         window.addEventListener('orientationchange', () => { 
-            setTimeout(() => { canvasRect = canvas.getBoundingClientRect(); }, 100); 
+            refreshCanvasRect();
+            setTimeout(refreshCanvasRect, 150);
+            setTimeout(refreshCanvasRect, 400);
         });
+        if (typeof ResizeObserver !== 'undefined') {
+            const canvasResizeObserver = new ResizeObserver(refreshCanvasRect);
+            canvasResizeObserver.observe(canvas);
+        }
 
         // Maps raw browser coordinates to internal canvas resolution
         function updateMousePos(clientX, clientY) {
+            if (!canvasRect || canvasRect.width === 0 || canvasRect.height === 0) {
+                refreshCanvasRect();
+            }
+            if (!canvasRect.width || !canvasRect.height) return;
             const scaleX = canvas.width / canvasRect.width;
             const scaleY = canvas.height / canvasRect.height;
             mouse.x = (clientX - canvasRect.left) * scaleX;
@@ -1755,7 +1925,11 @@
         // --- Desktop Mouse Events ---
         canvas.addEventListener('mousemove', (e) => { updateMousePos(e.clientX, e.clientY); });
         canvas.addEventListener('mouseleave', () => { mouse.x = undefined; mouse.y = undefined; });
-        canvas.addEventListener('mousedown', () => { mouse.clicked = true; });
+        canvas.addEventListener('mousedown', (e) => {
+            refreshCanvasRect();
+            updateMousePos(e.clientX, e.clientY);
+            mouse.clicked = true;
+        });
         canvas.addEventListener('mouseup', () => { 
             mouse.clicked = false; 
             mouse.dropped = true; 
@@ -1764,6 +1938,7 @@
         // --- Mobile Touch Events ---
         canvas.addEventListener('touchstart', (e) => {
             e.preventDefault(); // Prevents the browser from zooming/scrolling
+            refreshCanvasRect();
             updateMousePos(e.touches[0].clientX, e.touches[0].clientY);
             mouse.clicked = true;
             mouse.dropped = false;
@@ -1911,6 +2086,7 @@
             manualBackTarget = target;
             populateManual();
             manualScreen.classList.remove('hidden');
+            manualContent.scrollTop = 0;
         };
 
         viewManualBtn.addEventListener('click', () => openManual(levelCompleteScreen));
@@ -4508,11 +4684,23 @@
             }
 
             ctx.fillStyle = "#facc15";
-            ctx.font = "bold 24px Orbitron";
+            ctx.font = "bold 22px Orbitron";
             ctx.textAlign = "left";
             ctx.textBaseline = "middle";
             if (!(level >= 25 && level <= 31)) {
-                ctx.fillText(`⚡ ${energy}`, 20, 80);
+                ctx.fillText(`⚡ ${energy}`, 14, 78);
+            } else {
+                let minigameName = "";
+                if (level <= 26) minigameName = "Classic Conveyor";
+                else if (level <= 28) minigameName = "Heavy Explosives";
+                else if (level <= 30) minigameName = "Laser Storm";
+                else if (level === 31) minigameName = "Boss Fight";
+                ctx.save();
+                ctx.fillStyle = "#38bdf8";
+                ctx.font = "italic bold 11.5px Orbitron";
+                ctx.textAlign = "left";
+                ctx.fillText(minigameName, 10, 78);
+                ctx.restore();
             }
 
             // Update HTML Ultra Counter
@@ -4594,26 +4782,19 @@
                 ctx.stroke();
             }
 
-            let cardStartX = 140;
-            let cardWidth = 75;
+            let cardStartX = 158;
             let cardHeight = 85;
-
-            // Display Minigame Title
-            if (level >= 25 && level <= 31) {
-                let minigameName = "";
-                if (level <= 26) minigameName = "Classic Conveyor";
-                else if (level <= 28) minigameName = "Heavy Explosives";
-                else if (level <= 30) minigameName = "Laser Storm";
-                else if (level === 31) minigameName = "Boss Fight";
-                
-                ctx.save();
-                ctx.fillStyle = "rgba(56, 189, 248, 0.4)";
-                ctx.font = "italic bold 15px Orbitron";
-                ctx.textAlign = "right";
-                ctx.fillText(minigameName, CANVAS_WIDTH - 20, TOP_BAR_HEIGHT / 2 + 5);
-                ctx.restore();
-            }
             let cardGap = 8;
+            let cardWidth = 75;
+            const maxCardAreaRight = 908; // Keeps clear space before right-side Score/Level/Progress HUD
+            const cardCount = availableCards.length;
+            if (cardCount > 0) {
+                const availableWidth = maxCardAreaRight - cardStartX;
+                if (cardCount * (cardWidth + cardGap) - cardGap > availableWidth) {
+                    cardGap = cardCount >= 9 ? 5 : 6;
+                    cardWidth = Math.max(54, Math.floor((availableWidth - (cardCount - 1) * cardGap) / cardCount));
+                }
+            }
 
             for (let i = 0; i < availableCards.length; i++) {
                 let card = availableCards[i];
@@ -4655,7 +4836,7 @@
                 ctx.fillStyle = "#cbd5e1";
                 ctx.font = "10px Orbitron";
                 ctx.textAlign = "center";
-                ctx.fillText(card.name, x + cardWidth/2, y + 16);
+                ctx.fillText(card.name, x + cardWidth/2, y + 16, cardWidth - 6);
 
                 ctx.save();
                 ctx.translate(x + cardWidth/2, y + 45);
@@ -4783,9 +4964,9 @@
                             mouse.clicked = false;
                             SoundEngine.drill();
                         } else {
-                        // Try selecting a ready manual unit
+                        // Try selecting a ready manual unit (supports full 2-tile width of Ultra Grenade)
                         let clickedManual = defenders.find(d => d.isUltraGrenade && d.currentManualCooldown <= 0 && 
-                            mouse.x > d.x && mouse.x < d.x + CELL_SIZE && mouse.y > d.y && mouse.y < d.y + CELL_SIZE);
+                            mouse.x > d.x && mouse.x < d.x + Math.max(CELL_SIZE, d.width) && mouse.y > d.y && mouse.y < d.y + Math.max(CELL_SIZE, d.height));
                         if (clickedManual) {
                             manualTargetUnit = clickedManual;
                             mouse.clicked = false;
@@ -4795,7 +4976,9 @@
                 }
             }
         } else if (mouse.clicked && usingUltra && inGrid) {
-                let targetDef = defenders.find(d => mouse.x > d.x && mouse.x < d.x + CELL_SIZE && mouse.y > d.y && mouse.y < d.y + CELL_SIZE);
+                let targetDef = defenders.find(d =>
+                    mouse.x > d.x && mouse.x < d.x + Math.max(CELL_SIZE, d.width) &&
+                    mouse.y > d.y && mouse.y < d.y + Math.max(CELL_SIZE, d.height));
                 if (targetDef && !targetDef.overdrive) {
                     targetDef.overdrive = true;
                     if (targetDef.card.id === 1 || targetDef.card.id === 10 || targetDef.card.id === 14 || targetDef.card.id === 16 || targetDef.card.id === 19 || targetDef.card.id === 20 || targetDef.card.id === 29) {
@@ -4990,7 +5173,10 @@
                 let gridY = mouse.y - (mouse.y - startY) % CELL_SIZE;
                 let defenderIndex = -1;
                 for (let i = 0; i < defenders.length; i++) {
-                    if (defenders[i].x === gridX && defenders[i].y === gridY) {
+                    const def = defenders[i];
+                    const defW = Math.max(CELL_SIZE, def.width || CELL_SIZE);
+                    const defH = Math.max(CELL_SIZE, def.height || CELL_SIZE);
+                    if (gridX >= def.x && gridX < def.x + defW && gridY >= def.y && gridY < def.y + defH) {
                         defenderIndex = i;
                         break;
                     }
@@ -6064,7 +6250,9 @@
                 animate();
             } else {
                 // Show the loadout screen if the player has more bots than slots
-                document.getElementById('loadoutScreen').classList.remove('hidden');
+                const loadoutEl = document.getElementById('loadoutScreen');
+                loadoutEl.classList.remove('hidden');
+                loadoutEl.scrollTop = 0;
                 
                 // Auto-fills slots initially to save player time
                 currentLoadout = pickableBots.slice(0, maxSlots).map(b => b.id);
@@ -6172,11 +6360,11 @@
                         }
 
                         slotDiv.innerHTML = `
-                            <div style="color:${bot.color}; height: 35px; display: flex; align-items: center; justify-content: center;">
+                            <div class="loadout-card-icon" style="color:${bot.color};">
                                 ${displaySymbol}
                             </div>
-                            <span style="font-size:10px; color:#cbd5e1; margin-top:5px; text-align:center; line-height: 1;">${bot.id === 21 && imitaterChoice ? 'Imitating:' : ''} ${displayName}</span>
-                            <span style="font-size:12px; color:#facc15; margin-top:3px; font-weight:bold;">${displayCost}⚡</span>
+                            <span class="loadout-card-name">${bot.id === 21 && imitaterChoice ? 'Imitating:' : ''} ${displayName}</span>
+                            <span class="loadout-card-cost">${displayCost}⚡</span>
                         `;
                         if (level === 36 && bot.id === 29) {
                             slotDiv.style.cursor = 'not-allowed';
@@ -6227,11 +6415,11 @@
                 }
 
                 cardDiv.innerHTML = `
-                    <div style="color:${bot.color}; height: 35px; display: flex; align-items: center; justify-content: center;">
+                    <div class="loadout-card-icon" style="color:${bot.color};">
                         ${poolSymbol}
                     </div>
-                    <span style="font-size:10px; color:#cbd5e1; margin-top:5px; text-align:center; line-height: 1;">${bot.id === 21 && isSelected && imitaterChoice ? 'Imitating:' : ''} ${poolName}</span>
-                    <span style="font-size:12px; color:#facc15; margin-top:3px; font-weight:bold;">${poolCost}⚡</span>
+                    <span class="loadout-card-name">${bot.id === 21 && isSelected && imitaterChoice ? 'Imitating:' : ''} ${poolName}</span>
+                    <span class="loadout-card-cost">${poolCost}⚡</span>
                 `;
                 
                 if (!isSelected) {
@@ -6275,10 +6463,35 @@
             }
         }
 
+        function hasBlockingOverlayOpen() {
+            const ids = ['startScreen', 'loadoutScreen', 'levelCompleteScreen', 'gameOverScreen', 'manualScreen', 'adminScreen', 'passcodeScreen', 'confirmChoiceScreen', 'imitaterModal', 'splashScreen'];
+            return ids.some(id => {
+                const el = document.getElementById(id);
+                return el && !el.classList.contains('hidden');
+            });
+        }
+
+        function resumeGameIfNoOverlay() {
+            if (!hasBlockingOverlayOpen() && !gameOver) {
+                gameRunning = true;
+                SoundEngine.startBGM(level);
+                animate();
+            }
+        }
+
+        function hideAllOverlays() {
+            const ids = ['startScreen', 'loadoutScreen', 'levelCompleteScreen', 'gameOverScreen', 'manualScreen', 'adminScreen', 'passcodeScreen', 'confirmChoiceScreen', 'imitaterModal'];
+            ids.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.classList.add('hidden');
+            });
+        }
+
         function completeLevel() {
             gameRunning = false;
             cancelAnimationFrame(animationId);
             SoundEngine.levelComplete(); 
+            hideAllOverlays();
             
             let statsText = `Score: ${score}<br>End Energy: ⚡${energy}`;
             if (energy > 2000) {
@@ -6297,6 +6510,7 @@
             gameRunning = false;
             cancelAnimationFrame(animationId);
             SoundEngine.gameOverTone(); 
+            hideAllOverlays();
             statsEl.innerText = `Current Score: ${score} | Level: ${level}`;
             gameOverScreen.classList.remove('hidden');
         }
@@ -6336,10 +6550,10 @@
                 cardDiv.style.border = `2px solid ${bot.color}`;
                 cardDiv.style.background = '#1e293b';
                 cardDiv.innerHTML = `
-                    <div style="color:${bot.color}; height: 35px; display: flex; align-items: center; justify-content: center;">
+                    <div class="loadout-card-icon" style="color:${bot.color};">
                         ${getBotSymbolHTML(bot)}
                     </div>
-                    <span style="font-size:10px; color:#cbd5e1; margin-top:5px; text-align:center;">${bot.name}</span>
+                    <span class="loadout-card-name">${bot.name}</span>
                 `;
                 cardDiv.onclick = () => {
                     imitaterChoice = bot; // Store the template
@@ -6425,6 +6639,7 @@
         adminMenuBtn.addEventListener('click', () => {
             gameRunning = false; // Pause the game
             adminScreen.classList.remove('hidden');
+            adminScreen.scrollTop = 0;
         });
 
         ultraCounter.addEventListener('click', () => {
@@ -6437,15 +6652,7 @@
 
         closeAdminBtn.addEventListener('click', () => {
             adminScreen.classList.add('hidden');
-            if (document.getElementById('startScreen').classList.contains('hidden') &&
-                document.getElementById('loadoutScreen').classList.contains('hidden') &&
-                document.getElementById('levelCompleteScreen').classList.contains('hidden') &&
-                document.getElementById('gameOverScreen').classList.contains('hidden') &&
-                document.getElementById('manualScreen').classList.contains('hidden')) {
-                gameRunning = true;
-                SoundEngine.startBGM(level); // Restart music with updated speed
-                animate(); // Resume the game
-            }
+            resumeGameIfNoOverlay();
         });
 
         skipBtn.addEventListener('click', () => {
@@ -6493,8 +6700,7 @@
             document.getElementById('passcodeScreen').classList.add('hidden');
             document.getElementById('levelSkipInput').classList.add('hidden');
             document.getElementById('scoreInjectInput').classList.add('hidden');
-            gameRunning = true;
-            animate(); // Resume the game
+            resumeGameIfNoOverlay();
         });
 
         document.getElementById('submitPasscodeBtn').addEventListener('click', () => {
@@ -6520,9 +6726,11 @@
                     score += amount;
                     levelStartScore += amount; // Track it so a "Retry" doesn't wipe these points
                     floatingTexts.push(new FloatingText(CANVAS_WIDTH/2, CANVAS_HEIGHT/2, `+${amount} PTS`, "250, 204, 21"));
-                    SoundEngine.energy(); 
-                    gameRunning = true;
-                    animate(); // Resume the game with points injected
+                    SoundEngine.energy();
+                    if (!document.getElementById('loadoutScreen').classList.contains('hidden')) {
+                        renderLoadout();
+                    }
+                    resumeGameIfNoOverlay();
                 } else {
                     document.getElementById('passcodeError').innerText = 'Access Denied: Invalid Passcode';
                 }
@@ -6531,8 +6739,7 @@
                     ultraElectricity = 5;
                     SoundEngine.energy();
                     document.getElementById('passcodeScreen').classList.add('hidden');
-                    gameRunning = true;
-                    animate(); 
+                    resumeGameIfNoOverlay();
                 } else {
                     document.getElementById('passcodeError').innerText = 'Access Denied: Invalid Passcode';
                 }
