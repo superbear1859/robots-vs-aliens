@@ -910,6 +910,7 @@
         let alienProjectiles = [];
         let energyDrops = [];
         let floatingTexts = [];
+        let battlefieldNameTags = [];
         let guardBots = [];
         let explosions = []; 
 
@@ -3217,6 +3218,7 @@
                 
                 this.isBoss = isBoss;
                 this.hitFlash = 0;
+                this.nameTagShown = false;
                 
                 if (isBoss) {
                     this.type = 'boss';
@@ -3983,6 +3985,14 @@
 
             update() {
                 if (this.hitFlash > 0) this.hitFlash = Math.max(0, this.hitFlash - 0.14);
+                if (!this.nameTagShown && !this.isBoss && isHDGraphics()) {
+                    if (this.x <= CANVAS_WIDTH - 60 && this.x >= CANVAS_WIDTH - 160) {
+                        this.nameTagShown = true;
+                        spawnAlienNameTag(this);
+                    } else if (this.x < CANVAS_WIDTH - 160) {
+                        this.nameTagShown = true;
+                    }
+                }
                 if (this.isVaulting) {
                     this.vaultTimer++;
                     let jumpDuration = 45;
@@ -4401,6 +4411,116 @@
                 this.life--;
                 this.opacity = this.life / 50;
             }
+        }
+
+        function getReadableTagColor(hex) {
+            if (!hex || typeof hex !== 'string' || !/^#[0-9a-fA-F]{6}$/.test(hex)) return '#38bdf8';
+            const r = parseInt(hex.slice(1, 3), 16);
+            const g = parseInt(hex.slice(3, 5), 16);
+            const b = parseInt(hex.slice(5, 7), 16);
+            const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+            if (lum < 0.08) return '#38bdf8';
+            if (lum < 0.30) {
+                const lift = (v) => Math.min(255, Math.round(v + (255 - v) * 0.48));
+                return `rgb(${lift(r)}, ${lift(g)}, ${lift(b)})`;
+            }
+            return hex;
+        }
+
+        class BattlefieldNameTag {
+            constructor(target, text, accentColor) {
+                this.target = target;
+                this.x = target.x + CELL_SIZE / 2;
+                this.y = target.y + (target.vaultY || 0) - 4;
+                this.text = text;
+                this.accentColor = getReadableTagColor(accentColor);
+                this.age = 0;
+                this.duration = 135; // ~2.25s in real time
+            }
+            update() {
+                const step = 1 / Math.max(1, gameSpeed);
+                this.age += step;
+                if (this.target) {
+                    if (this.target.health > 0 && attackers.includes(this.target)) {
+                        this.x = this.target.x + CELL_SIZE / 2;
+                        this.y = this.target.y + (this.target.vaultY || 0) - 4;
+                    } else {
+                        this.target = null;
+                        // Fast-fade cleanly if the alien is defeated mid-entrance
+                        this.age = Math.max(this.age, this.duration - 14);
+                    }
+                }
+            }
+            draw(drawnRects) {
+                const fadeInEnd = 14;
+                const fadeOutStart = 100;
+                let alpha = 1;
+                let scale = 1;
+                let yOffset = 0;
+
+                if (this.age < fadeInEnd) {
+                    const t = this.age / fadeInEnd;
+                    alpha = t;
+                    scale = 0.88 + 0.12 * t;
+                    yOffset = (1 - t) * 5;
+                } else if (this.age > fadeOutStart) {
+                    const t = Math.min(1, (this.age - fadeOutStart) / (this.duration - fadeOutStart));
+                    alpha = Math.max(0, 1 - t);
+                    yOffset = -t * 7;
+                }
+
+                if (alpha <= 0.01) return;
+
+                ctx.save();
+                ctx.font = "bold 11px Orbitron";
+                const padX = 8;
+                const pillH = 20;
+                const pillW = Math.ceil(ctx.measureText(this.text).width) + padX * 2;
+                const clampedX = Math.max(GRID_START_X + pillW / 2 + 4, Math.min(CANVAS_WIDTH - pillW / 2 - 6, this.x));
+                let drawY = Math.max(TOP_BAR_HEIGHT + pillH / 2 + 4, this.y + yOffset);
+
+                // Prevent labels from overlapping when multiple aliens enter together
+                if (drawnRects) {
+                    for (let attempt = 0; attempt < 4; attempt++) {
+                        const hit = drawnRects.some(r =>
+                            Math.abs(clampedX - r.x) < (pillW + r.w) / 2 + 4 &&
+                            Math.abs(drawY - r.y) < pillH + 3
+                        );
+                        if (!hit) break;
+                        const nudgedUp = drawY - (pillH + 3);
+                        drawY = nudgedUp >= TOP_BAR_HEIGHT + pillH / 2 + 4 ? nudgedUp : drawY + (pillH + 3);
+                    }
+                    drawnRects.push({ x: clampedX, y: drawY, w: pillW });
+                }
+
+                ctx.translate(clampedX, drawY);
+                ctx.scale(scale, scale);
+                ctx.globalAlpha = alpha;
+
+                ctx.fillStyle = "rgba(15, 23, 42, 0.88)";
+                ctx.strokeStyle = this.accentColor;
+                ctx.lineWidth = 1.5;
+                ctx.shadowColor = this.accentColor;
+                ctx.shadowBlur = 6;
+                ctx.beginPath();
+                ctx.roundRect(-pillW / 2, -pillH / 2, pillW, pillH, 6);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.shadowBlur = 0;
+                ctx.fillStyle = "#f8fafc";
+                ctx.textAlign = "center";
+                ctx.textBaseline = "middle";
+                ctx.fillText(this.text, 0, 0.5);
+                ctx.restore();
+            }
+        }
+
+        function spawnAlienNameTag(attacker) {
+            if (!isHDGraphics()) return;
+            if (!attacker || !attacker.type || attacker.isBoss) return;
+            const label = attacker.type.charAt(0).toUpperCase() + attacker.type.slice(1);
+            battlefieldNameTags.push(new BattlefieldNameTag(attacker, label, attacker.color));
         }
 
         // Setup Functions
@@ -5720,6 +5840,22 @@
             }
         }
 
+        function manageBattlefieldNameTags() {
+            if (!isHDGraphics()) {
+                if (battlefieldNameTags.length > 0) battlefieldNameTags.length = 0;
+                return;
+            }
+            const drawnRects = [];
+            for (let i = 0; i < battlefieldNameTags.length; i++) {
+                battlefieldNameTags[i].update();
+                battlefieldNameTags[i].draw(drawnRects);
+                if (battlefieldNameTags[i].age >= battlefieldNameTags[i].duration) {
+                    battlefieldNameTags.splice(i, 1);
+                    i--;
+                }
+            }
+        }
+
         function manageGuardBots() {
             for (let i = 0; i < guardBots.length; i++) {
                 guardBots[i].update();
@@ -6049,6 +6185,7 @@
 
                     manageConveyor();
                     drawTopBar();
+                    manageBattlefieldNameTags();
                     manageFloatingTexts();
                     drawCursorPreview(); 
                     updateLevelProgress();
@@ -6110,6 +6247,7 @@
             projectiles = [];
             energyDrops = [];
             floatingTexts = [];
+            battlefieldNameTags = [];
             guardBots = [];
             explosions = [];
             if (window.HDRenderer) HDRenderer.resetVFX();
