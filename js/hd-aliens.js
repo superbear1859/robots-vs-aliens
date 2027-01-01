@@ -651,8 +651,10 @@
             if (hasBalloon) {
                 const by = -52 + Math.sin(t * 0.07) * 5;
                 // Glowing energy tether cable
+                ctx.save();
                 ctx.strokeStyle = '#fda4af'; ctx.lineWidth = 2;
                 ctx.beginPath(); ctx.moveTo(0, -14); ctx.lineTo(sway * 0.5, by + 22); ctx.stroke();
+                ctx.restore();
 
                 // Anti-Grav Rose Plasma Balloon Orb
                 ctx.save();

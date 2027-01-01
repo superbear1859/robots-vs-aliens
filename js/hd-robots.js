@@ -979,43 +979,102 @@
             ctx.restore();
         },
 
-        // 19: Grenade Bot — Tactical Mortar Droid
+        // 19: Grenade Bot — Futuristic Cyber Catapult Droid
         19: function (ctx, opts) {
             const t = opts.frame || 0;
             const recoil = opts.recoil || 0;
-            if (!opts.isCard) shadow(ctx, 0, 33, 26, 7.5);
+            if (!opts.isCard) shadow(ctx, 0, 33, 27, 7.5);
+
+            // Whipping kinetic arc trail when throwing arm snaps forward
+            if (!opts.isCard && recoil > 0.25) {
+                ctx.save();
+                ctx.strokeStyle = 'rgba(250, 204, 21, ' + (recoil * 0.7).toFixed(2) + ')';
+                ctx.lineWidth = 3.5;
+                ctx.beginPath();
+                ctx.arc(-8, 4, 26, -2.25, -2.25 + recoil * 1.4);
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            // Articulated hydraulic throwing arm + cupped grenade cradle (drawn behind front stanchion)
+            const armAngle = -2.25 + recoil * 1.42; // Cocked back-left at rest; snaps forward to stop-bar on fire
+            ctx.save();
+            ctx.translate(-8, 4);
+            ctx.rotate(armAngle);
+
+            // Reinforced titanium throwing boom
+            const ag = ctx.createLinearGradient(0, -4, 0, 4);
+            ag.addColorStop(0, '#cbd5e1');
+            ag.addColorStop(1, '#475569');
+            ctx.fillStyle = ag;
+            ctx.beginPath(); ctx.roundRect(0, -3.5, 25, 7, 3); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#facc15';
+            ctx.fillRect(8, -1.5, 11, 3);
+
+            // Cupped electromagnetic sling cradle at boom tip (opens toward +y = up-right/forward)
+            ctx.fillStyle = '#334155';
+            ctx.beginPath();
+            ctx.arc(26, 2, 9.5, Math.PI - 0.25, Math.PI * 2 + 0.25, false);
+            ctx.closePath();
+            ctx.fill(); ctx.stroke();
+
+            // Loaded grenade resting in cradle (hidden briefly right after launch)
+            if (opts.isCard || recoil < 0.35) {
+                const gr = 6.8;
+                const gg = ctx.createRadialGradient(25, 4, 1.5, 26, 5, gr);
+                gg.addColorStop(0, '#64748b');
+                gg.addColorStop(0.6, '#1e293b');
+                gg.addColorStop(1, '#020617');
+                ctx.fillStyle = gg;
+                ctx.beginPath(); ctx.arc(26, 5, gr, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+                ctx.save();
+                ctx.strokeStyle = '#facc15'; ctx.lineWidth = 1.8;
+                ctx.beginPath(); ctx.arc(26, 5, gr * 0.52, 0, Math.PI * 2); ctx.stroke();
+                ctx.restore();
+            }
+            ctx.restore();
+
+            // Reinforced A-frame catapult stanchion & front stop-bar
+            ctx.fillStyle = '#475569';
+            ctx.beginPath();
+            ctx.moveTo(-12, 4); ctx.lineTo(6, -16); ctx.lineTo(14, -16); ctx.lineTo(16, 4);
+            ctx.lineTo(9, 4); ctx.lineTo(8, -9); ctx.lineTo(-4, 4);
+            ctx.closePath();
+            ctx.fill(); ctx.stroke();
+            // Padded amber energy stop-bumper at top of frame
+            ctx.fillStyle = '#f59e0b';
+            ctx.beginPath(); ctx.roundRect(4, -19, 13, 6, 2.5); ctx.fill(); ctx.stroke();
+
+            // Chunky armored crawler hull
+            const bg = ctx.createLinearGradient(-20, 0, 20, 19);
+            bg.addColorStop(0, '#94a3b8');
+            bg.addColorStop(0.55, '#475569');
+            bg.addColorStop(1, '#1e293b');
+            ctx.fillStyle = bg;
+            ctx.beginPath(); ctx.roundRect(-21, 1, 42, 18, 6); ctx.fill(); ctx.stroke();
+
+            // Front amber targeting visor
+            ctx.fillStyle = '#0f172a';
+            ctx.beginPath(); ctx.roundRect(3, 5, 15, 8, 3); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#facc15';
+            ctx.fillRect(6, 7.5, 10, 3);
+
+            // Glowing electromagnetic torsion coil hub at arm pivot
+            ctx.fillStyle = '#1e293b';
+            ctx.beginPath(); ctx.arc(-8, 4, 8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            const coilPulse = 0.78 + Math.sin(t * 0.16) * 0.22;
+            ctx.fillStyle = 'rgba(250, 204, 21, ' + coilPulse.toFixed(2) + ')';
+            ctx.beginPath(); ctx.arc(-8, 4, 4.3, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#fef08a';
+            ctx.beginPath(); ctx.arc(-8, 4, 1.8, 0, Math.PI * 2); ctx.fill();
 
             // Chunky treaded base
             ctx.fillStyle = '#1e293b';
-            ctx.beginPath(); ctx.roundRect(-24, 16, 48, 14, 7); ctx.fill(); ctx.stroke();
+            ctx.beginPath(); ctx.roundRect(-24, 17, 48, 13, 6.5); ctx.fill(); ctx.stroke();
             ctx.fillStyle = '#64748b';
             for (let i = -15; i <= 15; i += 10) {
-                ctx.beginPath(); ctx.arc(i, 23, 3.5, 0, Math.PI * 2); ctx.fill();
+                ctx.beginPath(); ctx.arc(i, 23.5, 3.3, 0, Math.PI * 2); ctx.fill();
             }
-
-            // Chunky olive-slate chassis
-            const bg = ctx.createLinearGradient(-18, -12, 18, 18);
-            bg.addColorStop(0, '#94a3b8');
-            bg.addColorStop(1, '#334155');
-            ctx.fillStyle = bg;
-            ctx.beginPath(); ctx.roundRect(-20, -10, 38, 28, 7); ctx.fill(); ctx.stroke();
-            // Glowing amber optic & grenade drum
-            ctx.fillStyle = '#0f172a';
-            ctx.beginPath(); ctx.roundRect(-12, -3, 18, 8, 3); ctx.fill();
-            ctx.fillStyle = '#facc15';
-            ctx.fillRect(-9, -1, 12, 4);
-
-            // Elevated pneumatic grenade mortar barrel
-            ctx.save();
-            ctx.translate(4 - recoil * 3, -6 + recoil * 3);
-            ctx.rotate(-0.65);
-            ctx.fillStyle = '#475569';
-            ctx.beginPath(); ctx.roundRect(-4, -8, 28, 16, 4); ctx.fill(); ctx.stroke();
-            ctx.fillStyle = '#facc15';
-            ctx.fillRect(10, -8, 5, 16);
-            ctx.fillStyle = '#0f172a';
-            ctx.beginPath(); ctx.ellipse(24, 0, 4, 8, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-            ctx.restore();
         },
 
         // 20: Punching Bot — Crimson Striker Brawler Mech
